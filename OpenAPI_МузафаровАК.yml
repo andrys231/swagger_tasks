@@ -1,0 +1,416 @@
+openapi: 3.0.0
+info:
+  title: Online Store Products API
+  description: API для управления товарами интернет-магазина
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@onlinestore.com
+
+servers:
+  - url: https://api.onlinestore.com/v1
+    description: Production server
+  - url: https://staging-api.onlinestore.com/v1
+    description: Staging server
+
+paths:
+  /products:
+    get:
+      summary: Получить список всех товаров
+      description: Возвращает список товаров с пагинацией и фильтрацией
+      tags:
+        - Products
+      parameters:
+        - name: page
+          in: query
+          description: Номер страницы
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Количество товаров на странице
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: category
+          in: query
+          description: Фильтр по категории
+          required: false
+          schema:
+            type: string
+        - name: inStock
+          in: query
+          description: Фильтр по наличию на складе
+          required: false
+          schema:
+            type: boolean
+        - name: minPrice
+          in: query
+          description: Минимальная цена
+          required: false
+          schema:
+            type: number
+            minimum: 0
+        - name: maxPrice
+          in: query
+          description: Максимальная цена
+          required: false
+          schema:
+            type: number
+            minimum: 0
+      responses:
+        '200':
+          description: Успешный запрос списка товаров
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+    post:
+      summary: Добавить новый товар
+      description: Создание нового товара в каталоге
+      tags:
+        - Products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Товар успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Неверные данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /products/{productId}:
+    get:
+      summary: Получить информацию о конкретном товаре по его ID
+      description: Возвращает детальную информацию о товаре
+      tags:
+        - Products
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: ID товара
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Успешный запрос информации о товаре
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    put:
+      summary: Обновить информацию о существующем товаре
+      description: Полное обновление информации о товаре
+      tags:
+        - Products
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: ID товара
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Информация о товаре успешно обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Неверные данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Удалить товар
+      description: Удаление товара из каталога
+      tags:
+        - Products
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: ID товара
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Товар успешно удален
+        '404':
+          description: Товар не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Product:
+      type: object
+      required:
+        - id
+        - name
+        - price
+        - category
+        - inStock
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Уникальный идентификатор товара
+        name:
+          type: string
+          description: Название товара
+          maxLength: 255
+          example: "Смартфон iPhone 15"
+        description:
+          type: string
+          description: Описание товара
+          maxLength: 1000
+          example: "Новый флагманский смартфон с улучшенной камерой"
+        price:
+          type: number
+          format: float
+          description: Цена товара
+          minimum: 0
+          example: 999.99
+        category:
+          type: string
+          description: Категория товара
+          example: "Смартфоны"
+        inStock:
+          type: boolean
+          description: Наличие на складе
+          example: true
+        stockQuantity:
+          type: integer
+          description: Количество на складе
+          minimum: 0
+          example: 50
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: Ссылки на изображения товара
+          example: ["https://bluhbluh.com/image1.jpg"]
+        attributes:
+          type: object
+          description: Дополнительные атрибуты товара
+          example: 
+            color: "черный"
+            storage: "256GB"
+            brand: "Apple"
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата создания
+        updatedAt:
+          type: string
+          format: date-time
+          description: Дата последнего обновления
+
+    CreateProductRequest:
+      type: object
+      required:
+        - name
+        - price
+        - category
+      properties:
+        name:
+          type: string
+          description: Название товара
+          maxLength: 255
+          example: "Смартфон iPhone 15"
+        description:
+          type: string
+          description: Описание товара
+          maxLength: 1000
+          example: "Новый смартфон с улучшенной камерой"
+        price:
+          type: number
+          format: float
+          description: Цена товара
+          minimum: 0
+          example: 999.99
+        category:
+          type: string
+          description: Категория товара
+          example: "Смартфоны"
+        inStock:
+          type: boolean
+          description: Наличие на складе
+          default: true
+          example: true
+        stockQuantity:
+          type: integer
+          description: Количество на складе
+          minimum: 0
+          default: 0
+          example: 50
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: Ссылки на изображения товара
+          example: ["https://bluhbluh.com/image1.jpg"]
+        attributes:
+          type: object
+          description: Дополнительные атрибуты товара
+          example: 
+            color: "черный"
+            storage: "256GB"
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Название товара
+          maxLength: 255
+          example: "Смартфон iPhone 15 Pro"
+        description:
+          type: string
+          description: Описание товара
+          maxLength: 1000
+          example: "Новый смартфон с улучшенной камерой"
+        price:
+          type: number
+          format: float
+          description: Цена товара
+          minimum: 0
+          example: 1199.99
+        category:
+          type: string
+          description: Категория товара
+          example: "Смартфоны"
+        inStock:
+          type: boolean
+          description: Наличие на складе
+          example: true
+        stockQuantity:
+          type: integer
+          description: Количество на складе
+          minimum: 0
+          example: 25
+        images:
+          type: array
+          items:
+            type: string
+            format: uri
+          description: Ссылки на изображения товара
+          example: ["https://bluhbluh/image1.jpg"]
+        attributes:
+          type: object
+          description: Дополнительные атрибуты товара
+          example: 
+            color: "синий"
+            storage: "512GB"
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          description: Текущая страница
+          example: 1
+        limit:
+          type: integer
+          description: Количество элементов на странице
+          example: 20
+        total:
+          type: integer
+          description: Общее количество элементов
+          example: 150
+        totalPages:
+          type: integer
+          description: Общее количество страниц
+          example: 8
+        hasNext:
+          type: boolean
+          description: Есть следующая страница
+          example: true
+        hasPrev:
+          type: boolean
+          description: Есть предыдущая страница
+          example: false
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Тип ошибки
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Сообщение об ошибке
+          example: "Неверные данные запроса"
+        code:
+          type: integer
+          description: HTTP код ошибки
+          example: 400
+        details:
+          type: object
+          description: Детали ошибки
+          example: 
+            field: "price"
+            message: "Цена должна быть положительным числом"
